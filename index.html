@@ -561,7 +561,7 @@ input[type=range].pwm-range {
       </div>
       <div>
         <div class="cfg-label">Puerto WebSocket</div>
-        <input class="cfg-input" id="cfgPort" value="8000">
+        <input class="cfg-input" id="cfgPort" value="8884">
       </div>
       <div>
         <div class="cfg-label">ID único (igual que en el .ino)</div>
@@ -593,7 +593,7 @@ function connectMQTT(broker, port, id) {
   addLog('→ Conectando a ' + broker + ':' + port);
 
   const cid = 'Web_' + Math.random().toString(16).slice(2,8);
-  mqttClient = mqtt.connect(`ws://${broker}:${port}/mqtt`, { clientId: cid, keepalive: 60 });
+  mqttClient = mqtt.connect(`wss://${broker}:${port}/mqtt`, { clientId: cid, keepalive: 60 });
 
   mqttClient.on('connect', () => {
     setBadge('connected','Conectado');
@@ -686,7 +686,7 @@ function applyConfig() {
 }
 
 // ── Init ──────────────────────────────────────────────
-window.onload = () => connectMQTT('broker.hivemq.com', 8000, 'miCasa_abc123');
+window.onload = () => connectMQTT('broker.hivemq.com', 8884, 'miCasa_abc123');
 </script>
 </body>
 </html>
