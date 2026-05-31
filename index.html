@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>DOMOCTRL · Panel</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Bebas+Neue&display=swap');
+
+:root {
+  --bg:       #080b0f;
+  --surface:  #0f1318;
+  --card:     #131820;
+  --border:   #1c2535;
+  --accent:   #00d4ff;
+  --green:    #00e5a0;
+  --orange:   #ff8c00;
+  --red:      #ff3d3d;
+  --muted:    #3a4a5c;
+  --text:     #c8d8e8;
+  --radius:   14px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  min-height: 100vh;
+  padding: 0 0 40px;
+}
+
+/* Grid bg */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none; z-index: 0;
+}
+
+/* ── Topbar ── */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(8,11,15,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo {
+  font-family: 'Bebas Neue';
+  font-size: 26px; letter-spacing: 4px;
+  color: var(--accent);
+  text-shadow: 0 0 20px rgba(0,212,255,0.4);
+}
+.logo span { color: var(--text); }
+
+.badge {
+  font-family: 'Share Tech Mono';
+  font-size: 10px; padding: 5px 12px;
+  border-radius: 99px; border: 1px solid var(--muted);
+  color: var(--muted); display: flex; align-items: center; gap: 6px;
+  transition: all 0.4s;
+}
+.badge.connected { border-color: var(--green); color: var(--green); box-shadow: 0 0 10px rgba(0,229,160,0.2); }
+.badge.connecting { border-color: var(--orange); color: var(--orange); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: blink 1.4s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* ── Layout ── */
+.container {
+  position: relative; z-index: 1;
+  max-width: 680px; margin: 0 auto;
+  padding: 20px 16px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+/* ── Section title ── */
+.section-title {
+  font-family: 'Share Tech Mono';
+  font-size: 10px; letter-spacing: 3px; color: var(--muted);
+  text-transform: uppercase; padding: 4px 2px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-title::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ── Relay Grid ── */
+.relay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (min-width: 480px) {
+  .relay-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ── Relay Card ── */
+.relay-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 14px;
+  display: flex; flex-direction: column; gap: 12px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  cursor: pointer; user-select: none;
+}
+.relay-card:active { transform: scale(0.97); }
+.relay-card.on {
+  border-color: rgba(0,229,160,0.4);
+  box-shadow: 0 0 16px rgba(0,229,160,0.1);
+}
+.relay-card.disabled-card { opacity: 0.4; pointer-events: none; }
+
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-icon { font-size: 22px; }
+.card-name {
+  font-size: 13px; font-weight: 600; letter-spacing: 1px;
+  color: var(--text); text-transform: uppercase;
+}
+.card-sub {
+  font-family: 'Share Tech Mono';
+  font-size: 9px; color: var(--muted); margin-top: 2px;
+}
+
+/* Toggle switch */
+.toggle {
+  position: relative; width: 44px; height: 24px; flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute; inset: 0;
+  background: var(--border); border-radius: 12px;
+  transition: background 0.3s;
+  cursor: pointer;
+}
+.toggle input:checked + .toggle-track { background: var(--green); }
+.toggle-thumb {
+  position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; transition: transform 0.3s;
+  pointer-events: none;
+}
+.toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted); transition: background 0.3s, box-shadow 0.3s;
+}
+.relay-card.on .status-dot {
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+
+/* ── PWM Card ── */
+.pwm-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  display: flex; flex-direction: column; gap: 14px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.pwm-card.active {
+  border-color: rgba(0,212,255,0.3);
+  box-shadow: 0 0 16px rgba(0,212,255,0.08);
+}
+.pwm-card.disabled-card { opacity: 0.4; pointer-events: none; }
+
+.pwm-header {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.pwm-left { display: flex; align-items: center; gap: 10px; }
+.pwm-name {
+  font-size: 14px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.pwm-pin {
+  font-family: 'Share Tech Mono';
+  font-size: 9px; color: var(--muted);
+}
+.pwm-value {
+  font-family: 'Share Tech Mono';
+  font-size: 22px; color: var(--accent);
+  min-width: 50px; text-align: right;
+}
+.pwm-pct {
+  font-family: 'Share Tech Mono';
+  font-size: 10px; color: var(--muted);
+}
+
+/* Slider */
+.slider-wrap {
+  position: relative; height: 6px; border-radius: 3px;
+  background: var(--border);
+}
+.slider-fill-pwm {
+  position: absolute; top: 0; left: 0; height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #0040ff, #00d4ff);
+  pointer-events: none; transition: width 0.04s;
+}
+.slider-thumb-pwm {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent); border: 3px solid var(--card);
+  box-shadow: 0 0 10px rgba(0,212,255,0.5);
+  pointer-events: none; transition: left 0.04s;
+  margin-left: -9px;
+}
+input[type=range].pwm-range {
+  position: absolute; inset: -8px 0;
+  width: 100%; opacity: 0; cursor: pointer; height: 24px;
+}
+
+/* Presets pequeños */
+.pwm-presets {
+  display: flex; gap: 6px;
+}
+.pwm-preset {
+  flex: 1; padding: 6px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-family: 'Share Tech Mono';
+  font-size: 10px; cursor: pointer;
+  transition: all 0.2s;
+}
+.pwm-preset:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.05); }
+
+/* ── Log ── */
+.log-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.log-title {
+  font-family: 'Share Tech Mono';
+  font-size: 9px; letter-spacing: 2px; color: var(--muted);
+  margin-bottom: 8px;
+}
+.log-list { display: flex; flex-direction: column; gap: 3px; }
+.log-item {
+  font-family: 'Share Tech Mono';
+  font-size: 10px; color: var(--muted);
+  display: flex; gap: 8px;
+  animation: fadeUp 0.25s ease;
+}
+.log-item:first-child { color: var(--text); }
+.log-ts { color: var(--accent); opacity: 0.6; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(-3px)} to{opacity:1} }
+
+/* ── Config ── */
+.cfg-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.cfg-toggle {
+  font-family: 'Share Tech Mono';
+  font-size: 10px; color: var(--muted);
+  background: none; border: none; cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  transition: color 0.2s; letter-spacing: 1px;
+}
+.cfg-toggle:hover { color: var(--accent); }
+.cfg-body { display: none; flex-direction: column; gap: 10px; padding-top: 14px; }
+.cfg-body.open { display: flex; }
+.cfg-label { font-family:'Share Tech Mono'; font-size:9px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:3px; }
+.cfg-input {
+  width: 100%; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 12px;
+  color: var(--text); font-family: 'Share Tech Mono'; font-size: 12px;
+  outline: none; transition: border-color 0.2s;
+}
+.cfg-input:focus { border-color: var(--accent); }
+.cfg-btn {
+  padding: 10px; background: transparent;
+  border: 1px solid var(--accent); border-radius: 8px;
+  color: var(--accent); font-family: 'Share Tech Mono';
+  font-size: 11px; cursor: pointer; letter-spacing: 1px;
+  transition: background 0.2s;
+}
+.cfg-btn:hover { background: rgba(0,212,255,0.08); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">DOMO<span>CTRL</span></div>
+  <div class="badge" id="badge"><div class="dot"></div><span id="badgeText">Desconectado</span></div>
+</div>
+
+<div class="container">
+
+  <!-- RELÉS -->
+  <div class="section-title">⚡ Relés</div>
+  <div class="relay-grid" id="relayGrid">
+
+    <!-- Pecera 1 -->
+    <div class="relay-card disabled-card" id="card_pecera1" onclick="toggleRelay('pecera1')">
+      <div class="card-header">
+        <div>
+          <div class="card-name">Pecera 1</div>
+          <div class="card-sub">GPIO4 · Invertido</div>
+        </div>
+        <div class="status-dot" id="dot_pecera1"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="card-icon">🐠</span>
+        <label class="toggle" onclick="event.stopPropagation()">
+          <input type="checkbox" id="sw_pecera1" onchange="toggleRelay('pecera1')">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Pecera 2 -->
+    <div class="relay-card disabled-card" id="card_pecera2" onclick="toggleRelay('pecera2')">
+      <div class="card-header">
+        <div>
+          <div class="card-name">Pecera 2</div>
+          <div class="card-sub">GPIO5</div>
+        </div>
+        <div class="status-dot" id="dot_pecera2"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="card-icon">🐟</span>
+        <label class="toggle" onclick="event.stopPropagation()">
+          <input type="checkbox" id="sw_pecera2" onchange="toggleRelay('pecera2')">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Mesa -->
+    <div class="relay-card disabled-card" id="card_mesa" onclick="toggleRelay('mesa')">
+      <div class="card-header">
+        <div>
+          <div class="card-name">Mesa</div>
+          <div class="card-sub">GPIO12</div>
+        </div>
+        <div class="status-dot" id="dot_mesa"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="card-icon">🖥️</span>
+        <label class="toggle" onclick="event.stopPropagation()">
+          <input type="checkbox" id="sw_mesa" onchange="toggleRelay('mesa')">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Lampara -->
+    <div class="relay-card disabled-card" id="card_lampara" onclick="toggleRelay('lampara')">
+      <div class="card-header">
+        <div>
+          <div class="card-name">Lámpara</div>
+          <div class="card-sub">GPIO13</div>
+        </div>
+        <div class="status-dot" id="dot_lampara"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="card-icon">💡</span>
+        <label class="toggle" onclick="event.stopPropagation()">
+          <input type="checkbox" id="sw_lampara" onchange="toggleRelay('lampara')">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Litera -->
+    <div class="relay-card disabled-card" id="card_litera" onclick="toggleRelay('litera')">
+      <div class="card-header">
+        <div>
+          <div class="card-name">Litera</div>
+          <div class="card-sub">GPIO14</div>
+        </div>
+        <div class="status-dot" id="dot_litera"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="card-icon">🛏️</span>
+        <label class="toggle" onclick="event.stopPropagation()">
+          <input type="checkbox" id="sw_litera" onchange="toggleRelay('litera')">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Contacto -->
+    <div class="relay-card disabled-card" id="card_contacto" onclick="toggleRelay('contacto')">
+      <div class="card-header">
+        <div>
+          <div class="card-name">Contacto</div>
+          <div class="card-sub">GPIO19</div>
+        </div>
+        <div class="status-dot" id="dot_contacto"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="card-icon">🔌</span>
+        <label class="toggle" onclick="event.stopPropagation()">
+          <input type="checkbox" id="sw_contacto" onchange="toggleRelay('contacto')">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+  </div><!-- /relay-grid -->
+
+  <!-- PWM -->
+  <div class="section-title">🎛️ Intensidad variable</div>
+
+  <!-- Serie -->
+  <div class="pwm-card disabled-card" id="pwm_serie">
+    <div class="pwm-header">
+      <div class="pwm-left">
+        <span style="font-size:20px">✨</span>
+        <div>
+          <div class="pwm-name">Serie</div>
+          <div class="pwm-pin">GPIO15</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="pwm-value" id="val_serie">0</div>
+        <div class="pwm-pct" id="pct_serie">0%</div>
+      </div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-fill-pwm" id="fill_serie" style="width:0%"></div>
+      <div class="slider-thumb-pwm" id="thumb_serie" style="left:0%"></div>
+      <input type="range" class="pwm-range" min="0" max="255" value="0"
+        oninput="onPwm('serie',this.value)" onchange="sendPwm('serie',this.value)" id="range_serie">
+    </div>
+    <div class="pwm-presets">
+      <button class="pwm-preset" onclick="setPwm('serie',25)">10%</button>
+      <button class="pwm-preset" onclick="setPwm('serie',64)">25%</button>
+      <button class="pwm-preset" onclick="setPwm('serie',128)">50%</button>
+      <button class="pwm-preset" onclick="setPwm('serie',255)">100%</button>
+    </div>
+  </div>
+
+  <!-- A Mesa -->
+  <div class="pwm-card disabled-card" id="pwm_amesa">
+    <div class="pwm-header">
+      <div class="pwm-left">
+        <span style="font-size:20px">🔆</span>
+        <div>
+          <div class="pwm-name">A Mesa</div>
+          <div class="pwm-pin">GPIO18</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="pwm-value" id="val_amesa">0</div>
+        <div class="pwm-pct" id="pct_amesa">0%</div>
+      </div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-fill-pwm" id="fill_amesa" style="width:0%"></div>
+      <div class="slider-thumb-pwm" id="thumb_amesa" style="left:0%"></div>
+      <input type="range" class="pwm-range" min="0" max="255" value="0"
+        oninput="onPwm('amesa',this.value)" onchange="sendPwm('amesa',this.value)" id="range_amesa">
+    </div>
+    <div class="pwm-presets">
+      <button class="pwm-preset" onclick="setPwm('amesa',25)">10%</button>
+      <button class="pwm-preset" onclick="setPwm('amesa',64)">25%</button>
+      <button class="pwm-preset" onclick="setPwm('amesa',128)">50%</button>
+      <button class="pwm-preset" onclick="setPwm('amesa',255)">100%</button>
+    </div>
+  </div>
+
+  <!-- L1 -->
+  <div class="pwm-card disabled-card" id="pwm_l1">
+    <div class="pwm-header">
+      <div class="pwm-left">
+        <span style="font-size:20px">💫</span>
+        <div>
+          <div class="pwm-name">L1</div>
+          <div class="pwm-pin">GPIO23</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="pwm-value" id="val_l1">0</div>
+        <div class="pwm-pct" id="pct_l1">0%</div>
+      </div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-fill-pwm" id="fill_l1" style="width:0%"></div>
+      <div class="slider-thumb-pwm" id="thumb_l1" style="left:0%"></div>
+      <input type="range" class="pwm-range" min="0" max="255" value="0"
+        oninput="onPwm('l1',this.value)" onchange="sendPwm('l1',this.value)" id="range_l1">
+    </div>
+    <div class="pwm-presets">
+      <button class="pwm-preset" onclick="setPwm('l1',25)">10%</button>
+      <button class="pwm-preset" onclick="setPwm('l1',64)">25%</button>
+      <button class="pwm-preset" onclick="setPwm('l1',128)">50%</button>
+      <button class="pwm-preset" onclick="setPwm('l1',255)">100%</button>
+    </div>
+  </div>
+
+  <!-- L2 -->
+  <div class="pwm-card disabled-card" id="pwm_l2">
+    <div class="pwm-header">
+      <div class="pwm-left">
+        <span style="font-size:20px">🌟</span>
+        <div>
+          <div class="pwm-name">L2</div>
+          <div class="pwm-pin">GPIO25</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="pwm-value" id="val_l2">0</div>
+        <div class="pwm-pct" id="pct_l2">0%</div>
+      </div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-fill-pwm" id="fill_l2" style="width:0%"></div>
+      <div class="slider-thumb-pwm" id="thumb_l2" style="left:0%"></div>
+      <input type="range" class="pwm-range" min="0" max="255" value="0"
+        oninput="onPwm('l2',this.value)" onchange="sendPwm('l2',this.value)" id="range_l2">
+    </div>
+    <div class="pwm-presets">
+      <button class="pwm-preset" onclick="setPwm('l2',25)">10%</button>
+      <button class="pwm-preset" onclick="setPwm('l2',64)">25%</button>
+      <button class="pwm-preset" onclick="setPwm('l2',128)">50%</button>
+      <button class="pwm-preset" onclick="setPwm('l2',255)">100%</button>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="log-box">
+    <div class="log-title">// TERMINAL DE EVENTOS</div>
+    <div class="log-list" id="logList">
+      <div class="log-item"><span class="log-ts">--:--:--</span><span>Iniciando sistema...</span></div>
+    </div>
+  </div>
+
+  <!-- Config -->
+  <div class="cfg-box">
+    <button class="cfg-toggle" onclick="toggleCfg()">⚙ <span id="cfgLabel">CONFIGURAR BROKER</span></button>
+    <div class="cfg-body" id="cfgBody">
+      <div>
+        <div class="cfg-label">Broker URL</div>
+        <input class="cfg-input" id="cfgBroker" value="broker.hivemq.com">
+      </div>
+      <div>
+        <div class="cfg-label">Puerto WebSocket</div>
+        <input class="cfg-input" id="cfgPort" value="8000">
+      </div>
+      <div>
+        <div class="cfg-label">ID único (igual que en el .ino)</div>
+        <input class="cfg-input" id="cfgId" value="miCasa_abc123">
+      </div>
+      <button class="cfg-btn" onclick="applyConfig()">✓ CONECTAR</button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ── Config ────────────────────────────────────────────
+let mqttClient = null;
+let homeId     = 'miCasa_abc123';
+
+function topic(dev) { return `domotica/${homeId}/${dev}`; }
+
+// ── Estado relés ──────────────────────────────────────
+const relays = ['pecera1','pecera2','mesa','lampara','litera','contacto'];
+const state  = {};
+relays.forEach(r => state[r] = false);
+
+// ── MQTT ──────────────────────────────────────────────
+function connectMQTT(broker, port, id) {
+  if (mqttClient) mqttClient.end(true);
+  homeId = id;
+  setBadge('connecting','Conectando…');
+  addLog('→ Conectando a ' + broker + ':' + port);
+
+  const cid = 'Web_' + Math.random().toString(16).slice(2,8);
+  mqttClient = mqtt.connect(`ws://${broker}:${port}/mqtt`, { clientId: cid, keepalive: 60 });
+
+  mqttClient.on('connect', () => {
+    setBadge('connected','Conectado');
+    addLog('✓ Broker MQTT conectado');
+    mqttClient.subscribe(topic('status'));
+    enableAll(true);
+  });
+
+  mqttClient.on('message', (t, p) => {
+    addLog('← ' + p.toString());
+  });
+
+  mqttClient.on('error', e => { addLog('⚠ ' + e.message); setBadge('','Desconectado'); });
+  mqttClient.on('close', () => { setBadge('','Desconectado'); enableAll(false); });
+}
+
+// ── Relé toggle ───────────────────────────────────────
+function toggleRelay(dev) {
+  if (!mqttClient?.connected) return;
+  state[dev] = !state[dev];
+  const sw = document.getElementById('sw_' + dev);
+  if (sw) sw.checked = state[dev];
+  const card = document.getElementById('card_' + dev);
+  state[dev] ? card.classList.add('on') : card.classList.remove('on');
+  mqttClient.publish(topic(dev), state[dev] ? 'ON' : 'OFF');
+  addLog(`→ ${dev.toUpperCase()} ${state[dev] ? 'ON' : 'OFF'}`);
+}
+
+// ── PWM ───────────────────────────────────────────────
+function onPwm(dev, val) {
+  val = parseInt(val);
+  const pct = Math.round(val/255*100);
+  document.getElementById('val_'  + dev).textContent = val;
+  document.getElementById('pct_'  + dev).textContent = pct + '%';
+  document.getElementById('fill_' + dev).style.width = pct + '%';
+  document.getElementById('thumb_'+ dev).style.left  = pct + '%';
+  const card = document.getElementById('pwm_' + dev);
+  val > 0 ? card.classList.add('active') : card.classList.remove('active');
+}
+
+function sendPwm(dev, val) {
+  if (!mqttClient?.connected) return;
+  val = parseInt(val);
+  mqttClient.publish(topic(dev), String(val));
+  addLog(`→ ${dev.toUpperCase()}: ${val} (${Math.round(val/255*100)}%)`);
+}
+
+function setPwm(dev, val) {
+  document.getElementById('range_' + dev).value = val;
+  onPwm(dev, val);
+  sendPwm(dev, val);
+}
+
+// ── UI helpers ────────────────────────────────────────
+function enableAll(en) {
+  document.querySelectorAll('.relay-card, .pwm-card').forEach(el => {
+    en ? el.classList.remove('disabled-card') : el.classList.add('disabled-card');
+  });
+}
+
+function setBadge(cls, text) {
+  const b = document.getElementById('badge');
+  b.className = 'badge ' + cls;
+  document.getElementById('badgeText').textContent = text;
+}
+
+function addLog(msg) {
+  const ts  = new Date().toTimeString().slice(0,8);
+  const lst = document.getElementById('logList');
+  const el  = document.createElement('div');
+  el.className = 'log-item';
+  el.innerHTML = `<span class="log-ts">${ts}</span><span>${msg}</span>`;
+  lst.insertBefore(el, lst.firstChild);
+  while (lst.children.length > 5) lst.removeChild(lst.lastChild);
+}
+
+function toggleCfg() {
+  const b = document.getElementById('cfgBody');
+  const open = b.classList.toggle('open');
+  document.getElementById('cfgLabel').textContent = open ? 'CERRAR' : 'CONFIGURAR BROKER';
+}
+
+function applyConfig() {
+  connectMQTT(
+    document.getElementById('cfgBroker').value.trim(),
+    parseInt(document.getElementById('cfgPort').value),
+    document.getElementById('cfgId').value.trim()
+  );
+  toggleCfg();
+}
+
+// ── Init ──────────────────────────────────────────────
+window.onload = () => connectMQTT('broker.hivemq.com', 8000, 'miCasa_abc123');
+</script>
+</body>
+</html>
