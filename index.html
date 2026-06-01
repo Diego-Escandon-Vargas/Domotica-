@@ -445,14 +445,15 @@ input[type=range].pwm-range {
     <div class="slider-wrap">
       <div class="slider-fill-pwm" id="fill_serie" style="width:0%"></div>
       <div class="slider-thumb-pwm" id="thumb_serie" style="left:0%"></div>
-      <input type="range" class="pwm-range" min="0" max="255" value="0"
+      <input type="range" class="pwm-range" min="0" max="100" value="0"
         oninput="onPwm('serie',this.value)" onchange="sendPwm('serie',this.value)" id="range_serie">
     </div>
     <div class="pwm-presets">
-      <button class="pwm-preset" onclick="setPwm('serie',25)">10%</button>
-      <button class="pwm-preset" onclick="setPwm('serie',64)">25%</button>
-      <button class="pwm-preset" onclick="setPwm('serie',128)">50%</button>
-      <button class="pwm-preset" onclick="setPwm('serie',255)">100%</button>
+      <button class="pwm-preset" onclick="setPwm('serie',0)">0%</button>
+      <button class="pwm-preset" onclick="setPwm('serie',10)">10%</button>
+      <button class="pwm-preset" onclick="setPwm('serie',25)">25%</button>
+      <button class="pwm-preset" onclick="setPwm('serie',50)">50%</button>
+      <button class="pwm-preset" onclick="setPwm('serie',100)">100%</button>
     </div>
   </div>
 
@@ -474,14 +475,15 @@ input[type=range].pwm-range {
     <div class="slider-wrap">
       <div class="slider-fill-pwm" id="fill_amesa" style="width:0%"></div>
       <div class="slider-thumb-pwm" id="thumb_amesa" style="left:0%"></div>
-      <input type="range" class="pwm-range" min="0" max="255" value="0"
+      <input type="range" class="pwm-range" min="0" max="100" value="0"
         oninput="onPwm('amesa',this.value)" onchange="sendPwm('amesa',this.value)" id="range_amesa">
     </div>
     <div class="pwm-presets">
-      <button class="pwm-preset" onclick="setPwm('amesa',25)">10%</button>
-      <button class="pwm-preset" onclick="setPwm('amesa',64)">25%</button>
-      <button class="pwm-preset" onclick="setPwm('amesa',128)">50%</button>
-      <button class="pwm-preset" onclick="setPwm('amesa',255)">100%</button>
+      <button class="pwm-preset" onclick="setPwm('amesa',0)">0%</button>
+      <button class="pwm-preset" onclick="setPwm('amesa',10)">10%</button>
+      <button class="pwm-preset" onclick="setPwm('amesa',25)">25%</button>
+      <button class="pwm-preset" onclick="setPwm('amesa',50)">50%</button>
+      <button class="pwm-preset" onclick="setPwm('amesa',100)">100%</button>
     </div>
   </div>
 
@@ -503,14 +505,15 @@ input[type=range].pwm-range {
     <div class="slider-wrap">
       <div class="slider-fill-pwm" id="fill_l1" style="width:0%"></div>
       <div class="slider-thumb-pwm" id="thumb_l1" style="left:0%"></div>
-      <input type="range" class="pwm-range" min="0" max="255" value="0"
+      <input type="range" class="pwm-range" min="0" max="100" value="0"
         oninput="onPwm('l1',this.value)" onchange="sendPwm('l1',this.value)" id="range_l1">
     </div>
     <div class="pwm-presets">
-      <button class="pwm-preset" onclick="setPwm('l1',25)">10%</button>
-      <button class="pwm-preset" onclick="setPwm('l1',64)">25%</button>
-      <button class="pwm-preset" onclick="setPwm('l1',128)">50%</button>
-      <button class="pwm-preset" onclick="setPwm('l1',255)">100%</button>
+      <button class="pwm-preset" onclick="setPwm('l1',0)">0%</button>
+      <button class="pwm-preset" onclick="setPwm('l1',10)">10%</button>
+      <button class="pwm-preset" onclick="setPwm('l1',25)">25%</button>
+      <button class="pwm-preset" onclick="setPwm('l1',50)">50%</button>
+      <button class="pwm-preset" onclick="setPwm('l1',100)">100%</button>
     </div>
   </div>
 
@@ -532,14 +535,70 @@ input[type=range].pwm-range {
     <div class="slider-wrap">
       <div class="slider-fill-pwm" id="fill_l2" style="width:0%"></div>
       <div class="slider-thumb-pwm" id="thumb_l2" style="left:0%"></div>
-      <input type="range" class="pwm-range" min="0" max="255" value="0"
+      <input type="range" class="pwm-range" min="0" max="100" value="0"
         oninput="onPwm('l2',this.value)" onchange="sendPwm('l2',this.value)" id="range_l2">
     </div>
     <div class="pwm-presets">
-      <button class="pwm-preset" onclick="setPwm('l2',25)">10%</button>
-      <button class="pwm-preset" onclick="setPwm('l2',64)">25%</button>
-      <button class="pwm-preset" onclick="setPwm('l2',128)">50%</button>
-      <button class="pwm-preset" onclick="setPwm('l2',255)">100%</button>
+      <button class="pwm-preset" onclick="setPwm('l2',0)">0%</button>
+      <button class="pwm-preset" onclick="setPwm('l2',10)">10%</button>
+      <button class="pwm-preset" onclick="setPwm('l2',25)">25%</button>
+      <button class="pwm-preset" onclick="setPwm('l2',50)">50%</button>
+      <button class="pwm-preset" onclick="setPwm('l2',100)">100%</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- EKETS -->
+  <div class="section-title">🗄️ Ekets</div>
+
+  <!-- Display — Relé -->
+  <div class="relay-grid" style="grid-template-columns: 1fr;">
+    <div class="relay-card disabled-card" id="card_display" onclick="toggleRelay('display')">
+      <div class="card-header">
+        <div>
+          <div class="card-name">Display</div>
+          <div class="card-sub">GPIO26 · ESP32-2</div>
+        </div>
+        <div class="status-dot" id="dot_display"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="card-icon">🖥️</span>
+        <label class="toggle" onclick="event.stopPropagation()">
+          <input type="checkbox" id="sw_display" onchange="toggleRelay('display')">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Under — PWM -->
+  <div class="pwm-card disabled-card" id="pwm_under">
+    <div class="pwm-header">
+      <div class="pwm-left">
+        <span style="font-size:20px">🌌</span>
+        <div>
+          <div class="pwm-name">Under</div>
+          <div class="pwm-pin">GPIO27 · ESP32-2</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="pwm-value" id="val_under">0%</div>
+        <div class="pwm-pct" id="pct_under">PWM 0</div>
+      </div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-fill-pwm" id="fill_under" style="width:0%"></div>
+      <div class="slider-thumb-pwm" id="thumb_under" style="left:0%"></div>
+      <input type="range" class="pwm-range" min="0" max="100" value="0"
+        oninput="onPwm('under',this.value)" onchange="sendPwm('under',this.value)" id="range_under">
+    </div>
+    <div class="pwm-presets">
+      <button class="pwm-preset" onclick="setPwm('under',0)">0%</button>
+      <button class="pwm-preset" onclick="setPwm('under',10)">10%</button>
+      <button class="pwm-preset" onclick="setPwm('under',25)">25%</button>
+      <button class="pwm-preset" onclick="setPwm('under',50)">50%</button>
+      <button class="pwm-preset" onclick="setPwm('under',100)">100%</button>
     </div>
   </div>
 
@@ -581,7 +640,7 @@ let homeId     = 'miCasa_abc123';
 function topic(dev) { return `domotica/${homeId}/${dev}`; }
 
 // ── Estado relés ──────────────────────────────────────
-const relays = ['pecera1','pecera2','mesa','lampara','litera','contacto'];
+const relays = ['pecera1','pecera2','mesa','lampara','litera','contacto','display'];
 const state  = {};
 relays.forEach(r => state[r] = false);
 
@@ -622,29 +681,38 @@ function toggleRelay(dev) {
   addLog(`→ ${dev.toUpperCase()} ${state[dev] ? 'ON' : 'OFF'}`);
 }
 
+// ── Corrección gamma 2.2 ──────────────────────────────
+// El slider va de 0-100 (%). gammaTo255 convierte el %
+// al valor PWM corregido que se envía al ESP32.
+function gammaTo255(pct) {
+  const norm = pct / 100;
+  return Math.round(Math.pow(norm, 2.2) * 255);
+}
+
 // ── PWM ───────────────────────────────────────────────
-function onPwm(dev, val) {
-  val = parseInt(val);
-  const pct = Math.round(val/255*100);
-  document.getElementById('val_'  + dev).textContent = val;
-  document.getElementById('pct_'  + dev).textContent = pct + '%';
+function onPwm(dev, pct) {
+  pct = parseInt(pct);
+  const raw = gammaTo255(pct);
+  document.getElementById('val_'  + dev).textContent = pct + '%';
+  document.getElementById('pct_'  + dev).textContent = 'PWM ' + raw;
   document.getElementById('fill_' + dev).style.width = pct + '%';
   document.getElementById('thumb_'+ dev).style.left  = pct + '%';
   const card = document.getElementById('pwm_' + dev);
-  val > 0 ? card.classList.add('active') : card.classList.remove('active');
+  pct > 0 ? card.classList.add('active') : card.classList.remove('active');
 }
 
-function sendPwm(dev, val) {
+function sendPwm(dev, pct) {
   if (!mqttClient?.connected) return;
-  val = parseInt(val);
-  mqttClient.publish(topic(dev), String(val));
-  addLog(`→ ${dev.toUpperCase()}: ${val} (${Math.round(val/255*100)}%)`);
+  pct = parseInt(pct);
+  const raw = gammaTo255(pct);
+  mqttClient.publish(topic(dev), String(raw));
+  addLog(`→ ${dev.toUpperCase()}: ${pct}% (PWM ${raw})`);
 }
 
-function setPwm(dev, val) {
-  document.getElementById('range_' + dev).value = val;
-  onPwm(dev, val);
-  sendPwm(dev, val);
+function setPwm(dev, pct) {
+  document.getElementById('range_' + dev).value = pct;
+  onPwm(dev, pct);
+  sendPwm(dev, pct);
 }
 
 // ── UI helpers ────────────────────────────────────────
